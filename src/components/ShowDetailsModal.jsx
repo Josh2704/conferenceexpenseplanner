@@ -1,8 +1,22 @@
-import React from "react";
+import React, { useContext } from "react";
 import "./ShowDetailsModal.css";
+import { SelectionContext } from "./SelectionContext";
 
 const ShowDetailsModal = ({ isOpen, onClose, selections, totalCost }) => {
+  const {
+    setProductSelections,
+    setAddonSelections,
+    setMealSelections,
+  } = useContext(SelectionContext);
+
   if (!isOpen) return null;
+
+  const handleClear = () => {
+    setProductSelections([]);
+    setAddonSelections([]);
+    setMealSelections([]);
+    onClose();
+  };
 
   return (
     <div className="modal-overlay">
@@ -20,20 +34,33 @@ const ShowDetailsModal = ({ isOpen, onClose, selections, totalCost }) => {
             </tr>
           </thead>
           <tbody>
-            {selections.map((item, index) => (
-              <tr key={index}>
-                <td>{item.name}</td>
-                <td>${item.unitCost}</td>
-                <td>{item.quantity}</td>
-                <td>${item.subtotal}</td>
+            {selections.length === 0 ? (
+              <tr>
+                <td colSpan="4" style={{ textAlign: "center" }}>
+                  No selections yet.
+                </td>
               </tr>
-            ))}
+            ) : (
+              selections.map((item, index) => (
+                <tr key={index}>
+                  <td>{item.name}</td>
+                  <td>${item.unitCost}</td>
+                  <td>{item.quantity}</td>
+                  <td>${item.subtotal}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
 
-        <button className="close-btn" onClick={onClose}>
-          Close
-        </button>
+        <div className="modal-buttons">
+          <button className="close-btn" onClick={onClose}>
+            Close
+          </button>
+          <button className="clear-btn" onClick={handleClear}>
+            Clear All
+          </button>
+        </div>
       </div>
     </div>
   );

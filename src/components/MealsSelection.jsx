@@ -1,8 +1,6 @@
-
 import React, { useState, useEffect, useContext } from "react";
 import { Link } from "react-router-dom";
 import "./MealsSelection.css";
-
 
 import { SelectionContext } from "./SelectionContext";
 import ShowDetailsModal from "./ShowDetailsModal";
@@ -15,10 +13,6 @@ function MealsSelection() {
     { name: "Dinner", price: 70 },
   ];
 
-  const [numPeople, setNumPeople] = useState(0);
-  const [selectedMeals, setSelectedMeals] = useState([]);
-  const [showModal, setShowModal] = useState(false);
-
   const {
     mealSelections,
     setMealSelections,
@@ -26,6 +20,41 @@ function MealsSelection() {
     addonSelections,
     totalCost,
   } = useContext(SelectionContext);
+
+  const [numPeople, setNumPeople] = useState(
+    mealSelections.length > 0 ? mealSelections[0].quantity : ""
+  );
+  const [selectedMeals, setSelectedMeals] = useState(
+    mealSelections.map((m) => m.name)
+  );
+  const [showModal, setShowModal] = useState(false);
+
+
+  useEffect(() => {
+    const quantity = Number(numPeople) || 0;
+    const updatedSelections = selectedMeals.map((mealName) => {
+      const meal = meals.find((m) => m.name === mealName);
+      return {
+        name: meal.name,
+        unitCost: meal.price,
+        quantity,
+        subtotal: meal.price * quantity,
+      };
+    });
+    setMealSelections(updatedSelections);
+  }, [selectedMeals, numPeople]);
+
+  const pageTotal = selectedMeals.reduce((sum, mealName) => {
+    const meal = meals.find((m) => m.name === mealName);
+    const quantity = Number(numPeople) || 0;
+    return sum + (meal ? meal.price * quantity : 0);
+  }, 0);
+
+  const allSelections = [
+    ...productSelections,
+    ...addonSelections,
+    ...mealSelections,
+  ];
 
   const handleCheckboxChange = (mealName) => {
     setSelectedMeals((prevSelected) =>
@@ -35,31 +64,17 @@ function MealsSelection() {
     );
   };
 
-  
-  const pageTotal = selectedMeals.reduce((sum, mealName) => {
-    const meal = meals.find((m) => m.name === mealName);
-    return sum + (meal ? meal.price * numPeople : 0);
-  }, 0);
+  const handleNumChange = (e) => {
+    const val = e.target.value;
+    if (val === "" || /^\d+$/.test(val)) {
+      setNumPeople(val);
+    }
+  };
 
   
-  useEffect(() => {
-    const updatedSelections = selectedMeals.map((mealName) => {
-      const meal = meals.find((m) => m.name === mealName);
-      return {
-        name: meal.name,
-        unitCost: meal.price,
-        quantity: numPeople,
-        subtotal: meal.price * numPeople,
-      };
-    });
-    setMealSelections(updatedSelections);
-  }, [selectedMeals, numPeople]);
-
-  const allSelections = [
-    ...productSelections,
-    ...addonSelections,
-    ...mealSelections,
-  ];
+  const handleNumBlur = () => {
+    if (numPeople === "") setNumPeople(0);
+  };
 
   return (
     <div className="meals-page">
@@ -80,16 +95,19 @@ function MealsSelection() {
       <h2 className="section-title meals-title">Meals Selection</h2>
 
       <div className="meals-container">
+        
         <div className="people-input">
           <label>Number of People:</label>
           <input
             type="number"
             min="0"
             value={numPeople}
-            onChange={(e) => setNumPeople(Number(e.target.value))}
+            onChange={handleNumChange}
+            onBlur={handleNumBlur}
+            
           />
         </div>
-
+      
         <div className="meals-options">
           {meals.map((meal, index) => (
             <div key={index} className="meal-card">
@@ -110,7 +128,6 @@ function MealsSelection() {
         </div>
       </div>
 
-      
       <ShowDetailsModal
         isOpen={showModal}
         onClose={() => setShowModal(false)}

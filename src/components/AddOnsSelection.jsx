@@ -1,4 +1,3 @@
-
 import React, { useState, useContext, useEffect } from "react";
 import { Link } from "react-router-dom";
 import "./AddOnsSelection.css";
@@ -8,7 +7,6 @@ import microphoneImg from "../image/microphone.jpg";
 import whiteboardImg from "../image/whiteboard.png";
 import projectorImg from "../image/projector.webp";
 import signageImg from "../image/signage.jpg";
-
 
 import { SelectionContext } from "./SelectionContext";
 import ShowDetailsModal from "./ShowDetailsModal";
@@ -22,9 +20,6 @@ function AddOnsSelection() {
     { name: "Signage", price: 80, image: signageImg },
   ];
 
-  const [quantities, setQuantities] = useState(Array(addOns.length).fill(0));
-  const [showModal, setShowModal] = useState(false);
-
   const {
     addonSelections,
     setAddonSelections,
@@ -33,38 +28,32 @@ function AddOnsSelection() {
     totalCost,
   } = useContext(SelectionContext);
 
-  
+  const [quantities, setQuantities] = useState(
+    addOns.map(
+      (item) =>
+        addonSelections.find((sel) => sel.name === item.name)?.quantity || 0
+    )
+  );
+  const [showModal, setShowModal] = useState(false);
+
   useEffect(() => {
     const updatedSelections = addOns
-      .map((item, index) => ({
+      .map((item, i) => ({
         name: item.name,
         unitCost: item.price,
-        quantity: quantities[index],
-        subtotal: quantities[index] * item.price,
+        quantity: quantities[i],
+        subtotal: quantities[i] * item.price,
       }))
       .filter((item) => item.quantity > 0);
 
     setAddonSelections(updatedSelections);
   }, [quantities]);
 
-  const increment = (index) => {
-    const updated = [...quantities];
-    updated[index]++;
-    setQuantities(updated);
-  };
-
-  const decrement = (index) => {
-    const updated = [...quantities];
-    if (updated[index] > 0) updated[index]--;
-    setQuantities(updated);
-  };
-
   const pageTotal = quantities.reduce(
-    (sum, qty, index) => sum + qty * addOns[index].price,
+    (sum, qty, i) => sum + qty * addOns[i].price,
     0
   );
 
-  
   const allSelections = [
     ...productSelections,
     ...addonSelections,
@@ -73,7 +62,6 @@ function AddOnsSelection() {
 
   return (
     <div className="addons-page">
-      
       <nav className="navbar">
         <h2 className="logo">Conference Expense Planner</h2>
         <div className="nav-links">
@@ -86,18 +74,37 @@ function AddOnsSelection() {
         </button>
       </nav>
 
-      
       <h2 className="section-title">Add-ons Selection</h2>
+
       <div className="addons-container">
-        {addOns.map((item, index) => (
-          <div key={index} className="addon-card">
+        {addOns.map((item, i) => (
+          <div key={i} className="addon-card">
             <img src={item.image} alt={item.name} className="addon-image" />
             <h3>{item.name}</h3>
             <p>${item.price}</p>
+
             <div className="counter">
-              <button onClick={() => decrement(index)}>-</button>
-              <span>{quantities[index]}</span>
-              <button onClick={() => increment(index)}>+</button>
+              <button
+                onClick={() =>
+                  setQuantities((prev) =>
+                    prev.map((q, idx) => (idx === i ? (q > 0 ? q - 1 : 0) : q))
+                  )
+                }
+              >
+                -
+              </button>
+
+              <span>{quantities[i]}</span>
+
+              <button
+                onClick={() =>
+                  setQuantities((prev) =>
+                    prev.map((q, idx) => (idx === i ? q + 1 : q))
+                  )
+                }
+              >
+                +
+              </button>
             </div>
           </div>
         ))}
@@ -107,7 +114,6 @@ function AddOnsSelection() {
         <h3>Total Cost: ${pageTotal}</h3>
       </div>
 
-      
       <ShowDetailsModal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
